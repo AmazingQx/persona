@@ -1198,9 +1198,10 @@ project that owns the directory. An extension that can tell what a session works
 ticket) says so with a **placement**:
 
 - `PUT /api/v1/kb/agent-projects/<machine>~<session>` with `{"projects": [...]}` (scope `kb.write`) names the projects,
-  each by slug, name or alias; a merged project stands for the one it was merged into, and a project that does not
-  exist is `404` and changes nothing. An empty list removes the placement. The answer is `{id, projects}` with the
-  slugs kept.
+  each by slug, else by name or alias the way every other reference to a project is resolved (a name beats an alias,
+  then the most recently updated project); a merged project stands for the one it was merged into, however long the
+  chain of merges, and a project that does not exist is `404` and changes nothing. An empty list removes the
+  placement. The answer is `{id, projects}` with the slugs kept.
 - `GET /api/v1/kb/agent-projects` (scope `kb.read`) lists the placements, newest first
   (`{items: [{machine_id, session_id, projects, updated}]}`).
 
@@ -1210,6 +1211,11 @@ finished turn ("Agent finishes" above), a project's Agents in `GET /api/v1/kb/pr
 A session without a placement, or whose placed projects are all gone, gets the directory answer as before, so an
 install without such an extension behaves exactly as it did. Where only a directory is known (a new Agent's routing,
 `kb.projects` for a directory) the directory answer is used.
+
+A placement keeps naming its project through later merges: the sessions follow the project into the one it went
+into. Deleting a project takes it (and the projects merged into it) out of the placements, so a new project that
+later takes the slug does not inherit the sessions; the trash entry records what each placement lost (`placed`), and
+restoring the project gives it back, except to a session placed anew in between.
 
 The hub does not decide placements and makes no model call for them. They are kept in one file,
 `projects/.agent-projects.json` (a dot file: listings and search skip it), bounded to the newest 5000.
